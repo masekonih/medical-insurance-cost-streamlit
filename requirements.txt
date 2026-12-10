@@ -1,4 +1,5 @@
-import sklearn, numpy, pandas
-print("scikit-learn:", sklearn.__version__)
-print("numpy:", numpy.__version__)
-print("pandas:", pandas.__version__)
+streamlit
+pandas
+numpy
+scikit-learn
+joblib
