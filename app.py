@@ -144,7 +144,7 @@ with st.form("insurance_prediction_form"):
 
     if remaining_cols:
         with st.expander(
-            f"Fitur Tambahan Lainnya ({len(remaining_cols)} fitur — otomatis terisi nilai default dataset)"
+            f"Fitur Tambahan Lainnya ({len(remaining_cols)} fitur — terisi nilai default dataset & dapat disesuaikan)"
         ):
             exp_left, exp_right = st.columns(2)
             for idx, col in enumerate(remaining_cols):
