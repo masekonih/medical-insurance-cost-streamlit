@@ -1,5 +1,4 @@
-streamlit>=1.38.0
-pandas>=2.2.0
-numpy>=1.26.4
-scikit-learn>=1.5.0
-joblib>=1.4.0
+import sklearn, numpy, pandas
+print("scikit-learn:", sklearn.__version__)
+print("numpy:", numpy.__version__)
+print("pandas:", pandas.__version__)
