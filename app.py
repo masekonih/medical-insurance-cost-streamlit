@@ -11,50 +11,62 @@ st.set_page_config(
 )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-PIPELINE_PATH = os.path.join(BASE_DIR, "models", "medical_insurance_pipeline.joblib")
-METADATA_PATH = os.path.join(BASE_DIR, "models", "medical_insurance_metadata.joblib")
+
+
+def resolve_artifact_path(filename: str) -> str:
+    root_candidate = os.path.join(BASE_DIR, filename)
+    models_candidate = os.path.join(BASE_DIR, "models", filename)
+    if os.path.exists(root_candidate):
+        return root_candidate
+    if os.path.exists(models_candidate):
+        return models_candidate
+    return root_candidate
+
+
+PIPELINE_PATH = resolve_artifact_path("medical_insurance_pipeline.joblib")
+METADATA_PATH = resolve_artifact_path("medical_insurance_metadata.joblib")
 
 
 @st.cache_resource
-def load_artifacts():
-    pipeline = joblib.load(PIPELINE_PATH)
-    metadata = joblib.load(METADATA_PATH)
+def load_artifacts(pipeline_path: str, metadata_path: str):
+    pipeline = joblib.load(pipeline_path)
+    metadata = joblib.load(metadata_path)
     return pipeline, metadata
 
 
 if not (os.path.exists(PIPELINE_PATH) and os.path.exists(METADATA_PATH)):
     st.error(
-        "File artifact tidak ditemukan di folder `models/`. "
-        "Pastikan `medical_insurance_pipeline.joblib` dan `medical_insurance_metadata.joblib` sudah diunggah ke repository."
+        "File artifact tidak ditemukan. Pastikan `medical_insurance_pipeline.joblib` "
+        "dan `medical_insurance_metadata.joblib` sudah ada di repository."
     )
     st.stop()
 
-pipeline, metadata = load_artifacts()
+pipeline, metadata = load_artifacts(PIPELINE_PATH, METADATA_PATH)
 feature_columns = metadata.get("feature_columns", [])
 feature_defaults = metadata.get("feature_defaults", {})
 metrics = metadata.get("metrics", {})
 
 # Judul & Sidebar
 st.title("🏥 Medical Insurance Cost Prediction")
-st.caption("Kelompok 4 (Cat Query) • Data Science Bootcamp Batch 66 — Digital Skola")[cite: 6, 7]
+st.caption("Kelompok 4 (Cat Query) • Data Science Bootcamp Batch 66 — Digital Skola")
 
 with st.sidebar:
     st.header("Informasi Model")
-    st.write("**Algoritma:** Final Tuned GradientBoostingRegressor")[cite: 50]
-    st.write("**Target:** `annual_medical_cost` (transformasi `log1p` saat training)")[cite: 47, 50]
-    st.write("**Pendekatan:** Bebas *data leakage* (tanpa fitur premi & klaim pasca-kejadian)")[cite: 24, 50]
+    st.write("**Algoritma:** Final Tuned GradientBoostingRegressor")
+    st.write("**Target:** `annual_medical_cost` (transformasi `log1p` saat training)")
+    st.write("**Pendekatan:** Bebas *data leakage* (tanpa fitur premi & klaim pasca-kejadian)")
 
     if metrics:
         st.divider()
-        st.subheader("Performa Test Set (20.000 data)")[cite: 22, 50]
-        st.write(f"- **RMSE:** {metrics.get('rmse', '-')}")[cite: 47]
-        st.write(f"- **MAE:** {metrics.get('mae', '-')}")[cite: 47]
-        st.write(f"- **R²:** {metrics.get('r2', '-')}")[cite: 47]
-        st.write(f"- **MAPE:** {metrics.get('mape', '-')}%")[cite: 47]
+        st.subheader("Performa Test Set (20.000 data)")
+        st.write(f"- **RMSE:** {metrics.get('rmse', '-')}")
+        st.write(f"- **MAE:** {metrics.get('mae', '-')}")
+        st.write(f"- **R²:** {metrics.get('r2', '-')}")
+        st.write(f"- **MAPE:** {metrics.get('mape', '-')}%")
 
 st.markdown(
     "Aplikasi ini memperkirakan **biaya medis tahunan (`annual_medical_cost`)** berdasarkan profil demografi, "
-    "gaya hidup, dan indikator risiko kesehatan peserta. Sesuaikan input di bawah ini lalu klik **Prediksi Biaya Medis**."[cite: 17, 20, 50]
+    "gaya hidup, dan indikator risiko kesehatan peserta. Sesuaikan input di bawah ini lalu klik **Prediksi Biaya Medis**."
 )
 
 # Fitur prioritas yang ditampilkan langsung di form utama
@@ -102,7 +114,11 @@ with st.form("insurance_prediction_form"):
                     max_val = min_val + 1.0
 
                 if "int" in dtype_str:
-                    step_int = max(1, int((max_val - min_val) / 100)) if (max_val - min_val) >= 100 else 1
+                    step_int = (
+                        max(1, int((max_val - min_val) / 100))
+                        if (max_val - min_val) >= 100
+                        else 1
+                    )
                     val_int = int(np.clip(round(med_val), int(min_val), int(max_val)))
                     user_inputs[col] = st.number_input(
                         f"{col}",
@@ -112,7 +128,11 @@ with st.form("insurance_prediction_form"):
                         step=step_int,
                     )
                 else:
-                    step_flt = float((max_val - min_val) / 100.0) if (max_val - min_val) > 0 else 0.1
+                    step_flt = (
+                        float((max_val - min_val) / 100.0)
+                        if (max_val - min_val) > 0
+                        else 0.1
+                    )
                     val_flt = float(np.clip(med_val, min_val, max_val))
                     user_inputs[col] = st.number_input(
                         f"{col}",
@@ -123,7 +143,9 @@ with st.form("insurance_prediction_form"):
                     )
 
     if remaining_cols:
-        with st.expander(f"Fitur Tambahan Lainnya ({len(remaining_cols)} fitur — otomatis terisi nilai default dataset)"):
+        with st.expander(
+            f"Fitur Tambahan Lainnya ({len(remaining_cols)} fitur — otomatis terisi nilai default dataset)"
+        ):
             exp_left, exp_right = st.columns(2)
             for idx, col in enumerate(remaining_cols):
                 info = feature_defaults.get(col, {})
@@ -152,7 +174,11 @@ with st.form("insurance_prediction_form"):
                             max_val = min_val + 1.0
 
                         if "int" in dtype_str:
-                            step_int = max(1, int((max_val - min_val) / 100)) if (max_val - min_val) >= 100 else 1
+                            step_int = (
+                                max(1, int((max_val - min_val) / 100))
+                                if (max_val - min_val) >= 100
+                                else 1
+                            )
                             val_int = int(np.clip(round(med_val), int(min_val), int(max_val)))
                             user_inputs[col] = st.number_input(
                                 f"{col}",
@@ -163,7 +189,11 @@ with st.form("insurance_prediction_form"):
                                 key=f"extra_{col}",
                             )
                         else:
-                            step_flt = float((max_val - min_val) / 100.0) if (max_val - min_val) > 0 else 0.1
+                            step_flt = (
+                                float((max_val - min_val) / 100.0)
+                                if (max_val - min_val) > 0
+                                else 0.1
+                            )
                             val_flt = float(np.clip(med_val, min_val, max_val))
                             user_inputs[col] = st.number_input(
                                 f"{col}",
@@ -189,13 +219,14 @@ if submitted:
 
     input_df = pd.DataFrame([row_dict], columns=feature_columns)
 
-    # Samakan tipe data kolom numerik & kategorikal sesuai metadata
     for col in feature_columns:
         info = feature_defaults.get(col, {})
         if info.get("type") == "categorical":
             input_df[col] = input_df[col].astype(str)
         else:
-            input_df[col] = pd.to_numeric(input_df[col], errors="coerce").fillna(float(info.get("median", 0.0)))
+            input_df[col] = pd.to_numeric(input_df[col], errors="coerce").fillna(
+                float(info.get("median", 0.0))
+            )
 
     pred_log = pipeline.predict(input_df)
     pred_raw = float(np.clip(np.expm1(pred_log[0]), a_min=0.0, a_max=None))
